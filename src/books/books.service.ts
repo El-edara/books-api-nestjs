@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Book } from './entity/books.entity';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
+import { BookResponseDto, PaginatedBooksResponseDto } from './dto/response.dto';
 
 @Injectable()
 export class BooksService {
@@ -22,7 +23,7 @@ export class BooksService {
     search?: string,
     sort: keyof Book = 'createDate',
     order: 'ASC' | 'DESC' = 'ASC',
-  ) {
+  ): Promise<PaginatedBooksResponseDto> {
     const query = this.bookRepo.createQueryBuilder('book');
 
     // Search
@@ -49,7 +50,7 @@ export class BooksService {
     };
   }
 
-  async findOne(id: number) {
+  async findOne(id: number): Promise<BookResponseDto> {
     const book = await this.bookRepo.findOneBy({ id });
     if (!book) throw new NotFoundException(`Book #${id} not found`);
     return book;
@@ -61,7 +62,10 @@ export class BooksService {
     return await this.bookRepo.save(book);
   }
 
-  async remove(id: number) {
-    return await this.bookRepo.delete(id);
+  async remove(id: number): Promise<BookResponseDto> {
+    const book = await this.bookRepo.findOneBy({ id });
+    if (!book) throw new NotFoundException(`Book #${id} not found`);
+    await this.bookRepo.remove(book);
+    return book;
   }
 }
